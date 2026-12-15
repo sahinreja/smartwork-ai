@@ -21,7 +21,7 @@ your machine and there are no API costs.
 | Backend | Java 21, Spring Boot 4, Spring AI 2.1, Spring Web MVC, Project Reactor |
 | AI model | Ollama with `qwen3:1.7b` |
 | Database | PostgreSQL, Spring Data JPA, Flyway |
-| Frontend | React 19, TypeScript, Vite, axios, lucide-react (separate `frontend` project, next to this one) |
+| Frontend | React 19, TypeScript, Vite, react-markdown, highlight.js, lucide-react |
 | Tests | JUnit 5, Mockito, `@WebMvcTest` |
 
 ## How it works
@@ -76,14 +76,14 @@ ollama pull qwen3:1.7b
 ### 3. Run the backend
 
 The database connection is read from environment variables. Set them if they differ from the defaults in
-`application.yaml`:
+`backend/src/main/resources/application.yaml`:
 
 ```bash
 export DB_URL=jdbc:postgresql://localhost:5432/smartwork_ai DB_USERNAME=postgres DB_PASSWORD=your_password
 ```
 
 ```bash
-./mvnw spring-boot:run
+cd backend && ./mvnw spring-boot:run
 ```
 
 The API runs on http://localhost:8080. You can check it at http://localhost:8080/actuator/health.
@@ -91,7 +91,7 @@ The API runs on http://localhost:8080. You can check it at http://localhost:8080
 ### 4. Run the frontend
 
 ```bash
-cd ../frontend && npm install && npm run dev
+cd frontend && npm install && npm run dev
 ```
 
 Open http://localhost:5173. The Vite dev server forwards `/api` to the backend on port 8080.
@@ -137,7 +137,7 @@ curl -N -X POST localhost:8080/api/v1/chat/stream -H 'Content-Type: application/
 
 ## Configuration
 
-These settings are in `src/main/resources/application.yaml`:
+These settings are in `backend/src/main/resources/application.yaml`:
 
 | Property | Default | Meaning |
 |----------|---------|---------|
@@ -149,6 +149,21 @@ These settings are in `src/main/resources/application.yaml`:
 | `spring.mvc.async.request-timeout` | `5m` | How long a streamed answer may take |
 
 ## Project structure
+
+The repository holds two separate apps. Each one is built, run and tested on its own.
+
+```
+smartwork-ai/
+├── backend/                 Spring Boot API (Maven)
+│   ├── pom.xml
+│   └── src/
+├── frontend/                React app (Vite + npm)
+│   ├── package.json
+│   └── src/
+└── README.md
+```
+
+### Backend (`backend/`)
 
 ```
 src/main/java/com/smartwork/ai
@@ -165,10 +180,29 @@ src/main/resources
 └── db/migration/V1__create_chat_messages.sql
 ```
 
+### Frontend (`frontend/`)
+
+```
+src
+├── pages/ChatPage.tsx           layout: sidebar, messages, input
+├── components/                  Sidebar, MessageBubble, Markdown, ChatInput
+├── hooks/useChat.ts             chat state: streaming, stop, conversations
+├── services/chatService.ts      API calls and the Server-Sent Events reader
+└── types/chat.ts
+```
+
+See [frontend/README.md](frontend/README.md) for more detail.
+
 ## Running the tests
 
 ```bash
-./mvnw test
+cd backend && ./mvnw test
 ```
 
 The `contextLoads` test needs PostgreSQL running. The other tests mock the model and the database.
+
+For the frontend, check the code style and the production build:
+
+```bash
+cd frontend && npm run lint && npm run build
+```

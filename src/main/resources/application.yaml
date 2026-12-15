@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: smartwork-ai
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/smartwork_ai}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:password}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+
+  mvc:
+    # Streamed answers keep the request open until the model finishes (Tomcat's default is 30 s).
+    async:
+      request-timeout: 5m
+    # Errors such as a blank message come back as RFC 9457 JSON with a readable "detail".
+    problemdetails:
+      enabled: true
+
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        # Spring AI 2.1 names (the old spring.ai.ollama.chat.options.* names are deprecated)
+        model: qwen3:1.7b
+        temperature: 0.3
+        num-predict: 1024             # max tokens in one answer
+        # Qwen3 "thinks" before answering by default: slower, and the thinking can use up num-predict.
+        think: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# App settings
+smartwork:
+  chat:
+    # Only the most recent messages of a conversation are sent to the model (the full history stays stored).
+    # Ollama's default context window is small (4096 tokens); sending everything would silently cut off the
+    # oldest part, including the system prompt.
+    max-history-messages: 20
